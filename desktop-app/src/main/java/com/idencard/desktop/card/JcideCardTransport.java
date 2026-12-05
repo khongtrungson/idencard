@@ -10,16 +10,21 @@ import java.io.BufferedReader;
 import java.io.Closeable;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
+import java.security.Provider;
 import java.util.List;
 
 /**
- * Tầng kết nối tới thẻ ảo JCIDE / jCardSim:
+ * Tầng kết nối tới thẻ ảo JCIDE / Oracle JavaCard Simulator / jCardSim:
+ * - ORACLE_SIMULATOR: kết nối Oracle JavaCard Simulator (jcsl, port 9025) qua SocketCardTerminalProvider
  * - JCIDE_VIRTUAL_READER: kết nối trực tiếp đầu đọc ảo của JCIDE (JAVACOS Virtual Contact Reader)
  * - JCARDSIM_LENGTH_PREFIX: kết nối jCardSim TCP Socket (port 9025, 2-byte length prefix)
  * - CARD_BRIDGE_HEX_LINE: kết nối Card Bridge TCP Socket (port 5050, chuỗi hex theo dòng)
@@ -31,7 +36,10 @@ public class JcideCardTransport implements Closeable {
         System.setProperty("sun.security.smartcardio.t1GetResponse", "true");
     }
 
+    private static volatile Provider cachedOracleProvider;
+
     public enum ConnectionMode {
+        ORACLE_SIMULATOR("Oracle Simulator (9025)"),
         JCIDE_VIRTUAL_READER("JCIDE Simulator (Virtual Reader)"),
         JCARDSIM_LENGTH_PREFIX("jCardSim Socket (9025)"),
         CARD_BRIDGE_HEX_LINE("Card Bridge (5050)");
@@ -77,6 +85,10 @@ public class JcideCardTransport implements Closeable {
 
     public synchronized void connect() throws IOException {
         close();
+        if (mode == ConnectionMode.ORACLE_SIMULATOR) {
+            connectOracleSimulator();
+            return;
+        }
         if (mode == ConnectionMode.JCIDE_VIRTUAL_READER) {
             connectVirtualReader();
             return;
@@ -156,8 +168,82 @@ public class JcideCardTransport implements Closeable {
         }
     }
 
+    private boolean isSmartCardIoMode() {
+        return mode == ConnectionMode.JCIDE_VIRTUAL_READER || mode == ConnectionMode.ORACLE_SIMULATOR;
+    }
+
+    private void connectOracleSimulator() throws IOException {
+        try {
+            Provider provider = getOracleSocketProvider();
+            TerminalFactory tf = TerminalFactory.getInstance(
+                    "SocketCardTerminalFactoryType",
+                    List.of(new InetSocketAddress(host, port)),
+                    provider);
+            List<CardTerminal> terminals = tf.terminals().list();
+            if (terminals.isEmpty()) {
+                throw new IOException("Không tìm thấy đầu đọc socket tại " + host + ":" + port);
+            }
+            CardTerminal terminal = terminals.get(0);
+            if (!terminal.waitForCardPresent(3000)) {
+                throw new IOException("Oracle JavaCard Simulator chưa sẵn sàng tại " + host + ":" + port
+                        + ". Hãy chạy ./run-desktop.sh hoặc kiểm tra jcsl.");
+            }
+            this.virtualTerminal = terminal;
+            this.virtualCard = connectWithFallbackProtocol(terminal);
+            this.virtualChannel = virtualCard.getBasicChannel();
+            this.connectedReaderName = "Oracle Simulator (" + host + ":" + port + ")";
+        } catch (IOException e) {
+            close();
+            throw e;
+        } catch (Exception e) {
+            close();
+            String detail = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
+            throw new IOException("Không kết nối được Oracle JavaCard Simulator tại "
+                    + host + ":" + port + " (" + detail + ")", e);
+        }
+    }
+
+    private static synchronized Provider getOracleSocketProvider() throws IOException {
+        if (cachedOracleProvider != null) {
+            return cachedOracleProvider;
+        }
+        File jarFile = resolveSocketProviderJar();
+        try {
+            URLClassLoader loader = new URLClassLoader(
+                    new URL[]{jarFile.toURI().toURL()},
+                    JcideCardTransport.class.getClassLoader());
+            Class<?> cls = Class.forName(
+                    "com.oracle.smartcardio.socket.SocketCardTerminalProvider",
+                    true,
+                    loader);
+            cachedOracleProvider = (Provider) cls.getDeclaredConstructor().newInstance();
+            return cachedOracleProvider;
+        } catch (Exception e) {
+            throw new IOException("Không tải được SocketCardTerminalProvider từ " + jarFile.getAbsolutePath(), e);
+        }
+    }
+
+    private static File resolveSocketProviderJar() throws IOException {
+        String[] candidates = {
+                System.getProperty("jc.home.simulator"),
+                System.getenv("JC_HOME_SIMULATOR"),
+                System.getProperty("user.home") + "/JavaCard/simulator",
+                "/home/trungson/JavaCard/simulator"
+        };
+        for (String base : candidates) {
+            if (base == null || base.isBlank()) {
+                continue;
+            }
+            File jar = new File(base, "client/COMService/socketprovider.jar");
+            if (jar.isFile()) {
+                return jar;
+            }
+        }
+        throw new IOException("Không tìm thấy socketprovider.jar. Hãy thiết lập biến môi trường JC_HOME_SIMULATOR.");
+    }
+
     public synchronized boolean isConnected() {
-        if (mode == ConnectionMode.JCIDE_VIRTUAL_READER) {
+        if (isSmartCardIoMode()) {
             if (virtualTerminal == null || virtualCard == null || virtualChannel == null) {
                 return false;
             }
@@ -174,12 +260,12 @@ public class JcideCardTransport implements Closeable {
         if (!isConnected()) {
             throw new IOException("Mất kết nối tới thẻ ảo JCIDE (" + getEndpointLabel() + ")");
         }
-        if (mode == ConnectionMode.JCIDE_VIRTUAL_READER) {
+        if (isSmartCardIoMode()) {
             try {
                 ResponseAPDU resp = virtualChannel.transmit(new CommandAPDU(capdu));
                 return resp.getBytes();
             } catch (Exception e) {
-                throw new IOException("Lỗi truyền APDU tới JCIDE: " + e.getMessage(), e);
+                throw new IOException("Lỗi truyền APDU tới thẻ ảo: " + e.getMessage(), e);
             }
         }
         if (mode == ConnectionMode.JCARDSIM_LENGTH_PREFIX) {
@@ -217,8 +303,8 @@ public class JcideCardTransport implements Closeable {
     }
 
     public String getEndpointLabel() {
-        if (mode == ConnectionMode.JCIDE_VIRTUAL_READER) {
-            return connectedReaderName.isEmpty() ? "JCIDE Virtual Reader" : connectedReaderName;
+        if (isSmartCardIoMode()) {
+            return connectedReaderName.isEmpty() ? mode.toString() : connectedReaderName;
         }
         return host + ":" + port;
     }

@@ -86,7 +86,7 @@ public class MainView extends BorderPane {
 
         // Row 2: Nguồn kết nối + Chọn Thẻ / AID + Quẹt thẻ / Rút thẻ
         modeCombo.getItems().addAll(JcideCardTransport.ConnectionMode.values());
-        modeCombo.setValue(JcideCardTransport.ConnectionMode.JCIDE_VIRTUAL_READER);
+        modeCombo.setValue(JcideCardTransport.ConnectionMode.ORACLE_SIMULATOR);
         Runnable toggleSocketFields = () -> {
             boolean isSocket = modeCombo.getValue() != JcideCardTransport.ConnectionMode.JCIDE_VIRTUAL_READER;
             hostField.setVisible(isSocket);
@@ -95,7 +95,8 @@ public class MainView extends BorderPane {
             portField.setManaged(isSocket);
             if (modeCombo.getValue() == JcideCardTransport.ConnectionMode.CARD_BRIDGE_HEX_LINE) {
                 portField.setText("5050");
-            } else if (modeCombo.getValue() == JcideCardTransport.ConnectionMode.JCARDSIM_LENGTH_PREFIX) {
+            } else if (modeCombo.getValue() == JcideCardTransport.ConnectionMode.JCARDSIM_LENGTH_PREFIX
+                    || modeCombo.getValue() == JcideCardTransport.ConnectionMode.ORACLE_SIMULATOR) {
                 portField.setText("9025");
             }
         };
