@@ -24,7 +24,6 @@
         <module>shared</module>
         <module>backend</module>
         <module>smartcard</module>
-        <module>desktop-app</module>
     </modules>
 
     <dependencyManagement>

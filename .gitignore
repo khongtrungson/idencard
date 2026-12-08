@@ -1,5 +1,10 @@
+# Git
+.git/
+**/.git/
+
 # Maven
 target/
+*.class
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup
@@ -9,6 +14,15 @@ dependency-reduced-pom.xml
 buildNumber.properties
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
+
+# SSO
+sso/.git/
+sso/target/
+sso/*/target/
+sso/**/*.jar
+sso/**/*.war
+sso/**/*.ear
+sso/**/*.class
 
 # Gradle
 .gradle/
@@ -30,6 +44,16 @@ smartcard/*.img
 *.cap
 *.exp
 *.jca
+
+# Frontend (Node / Vite / TypeScript)
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+frontend/*.tsbuildinfo
+frontend/.env.local
+frontend/.env.*.local
+frontend/*.local
 
 # IDE
 .idea/

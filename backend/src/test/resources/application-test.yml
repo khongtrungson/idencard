@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:sqlite:./target/test-idencard.db
+    driver-class-name: org.sqlite.JDBC
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+idencard:
+  simulator:
+    fallback-virtual: true
