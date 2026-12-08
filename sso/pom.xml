@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.sso</groupId>
+    <artifactId>sso-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>sso-parent</name>
+    <description>Modular Monolith SSO Platform (OAuth 2.1 / OIDC, Password, Passkey FIDO2, MFA, QR, Captcha)</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <sqlite-jdbc.version>3.45.3.0</sqlite-jdbc.version>
+    </properties>
+
+    <modules>
+        <module>sso-core</module>
+        <module>sso-storage-inmemory</module>
+        <module>sso-storage-sqlite</module>
+        <module>sso-protocol-oidc</module>
+        <module>sso-captcha</module>
+        <module>sso-auth-password</module>
+        <module>sso-auth-passkey</module>
+        <module>sso-auth-mfa</module>
+        <module>sso-auth-qr</module>
+        <module>sso-web-ssr</module>
+        <module>sso-app</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-storage-inmemory</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-storage-sqlite</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-protocol-oidc</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-captcha</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-auth-password</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-auth-passkey</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-auth-mfa</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-auth-qr</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sso</groupId>
+                <artifactId>sso-web-ssr</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: sso-platform
+
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+  # ssl:
+  #   enabled: false
+  #   key-store: classpath:keystore.p12
+  #   key-store-password: changeit
+  #   key-store-type: PKCS12
+  #   key-alias: sso
+
+sso:
+  storage:
+    mode: sqlite
+    sqlite:
+      path: ./data/sso.db
+  captcha:
+    provider: local
+    policy: risk-based
+    failed-attempts-threshold: 3
+  qr:
+    ttl-seconds: 120
+    base-url: http://localhost:8080/qr-login
+  passkey:
+    rp-id: localhost
+    rp-name: SSO Platform
+    origin: http://localhost:8080

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Xác nhận đăng nhập QR - SSO</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(15,23,42,.08); padding: 32px; width: 100%; max-width: 440px; }
+        .meta { background: #f8fafc; border-radius: 8px; padding: 14px; margin: 16px 0; font-size: 14px; color: #334155; word-break: break-word; }
+        .error { background: #fef2f2; color: #b91c1c; padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; }
+        .success { background: #f0fdf4; color: #166534; padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; }
+        .actions { display: flex; gap: 10px; margin-top: 16px; }
+        .actions form { flex: 1; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .btn-approve { background: #2563eb; color: #fff; }
+        .btn-reject { background: #e2e8f0; color: #0f172a; }
+        .btn-home { display: block; text-align: center; text-decoration: none; padding: 11px; border-radius: 8px; background: #0f172a; color: #fff; font-size: 14px; font-weight: 600; margin-top: 16px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2 style="margin-top:0">Xác nhận đăng nhập QR</h2>
+    <p style="color:#475569;font-size:14px">
+        Đang đăng nhập với tài khoản: <strong th:text="${username}">User</strong>
+    </p>
+
+    <div th:if="${error != null}" class="error" th:text="${error}">Lỗi</div>
+
+    <div th:if="${error == null and state == 'CONFIRMED'}" class="success">
+        Đã xác nhận đăng nhập thành công! Thiết bị kia sẽ tự động đăng nhập.
+    </div>
+
+    <div th:if="${error == null and state == 'REJECTED'}" class="error">
+        Bạn đã từ chối yêu cầu đăng nhập này.
+    </div>
+
+    <div th:if="${status != null}" class="meta">
+        <div><strong>Trạng thái:</strong> <span th:text="${state}">SCANNED</span></div>
+        <div style="margin-top:6px"><strong>Địa chỉ IP:</strong> <span th:text="${ipAddress}">unknown</span></div>
+        <div style="margin-top:6px"><strong>Thiết bị / Trình duyệt:</strong> <span th:text="${userAgent}">unknown</span></div>
+    </div>
+
+    <div th:if="${error == null and (state == 'PENDING' or state == 'SCANNED')}" class="actions">
+        <form th:action="@{/qr-login}" method="post">
+            <input type="hidden" name="qrId" th:value="${qrId}"/>
+            <input type="hidden" name="action" value="APPROVE"/>
+            <button type="submit" class="btn-approve">Xác nhận đăng nhập</button>
+        </form>
+        <form th:action="@{/qr-login}" method="post">
+            <input type="hidden" name="qrId" th:value="${qrId}"/>
+            <input type="hidden" name="action" value="REJECT"/>
+            <button type="submit" class="btn-reject">Từ chối</button>
+        </form>
+    </div>
+
+    <a class="btn-home" th:href="@{/}">Về trang chủ</a>
+</div>
+</body>
+</html>

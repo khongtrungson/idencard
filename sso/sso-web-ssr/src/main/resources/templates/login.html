@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>SSO Login</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.55)), url('/images/login-bg.jpg') center / cover no-repeat fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+        }
+        .card { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35); padding: 28px; width: 100%; max-width: 400px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+        .tab { flex: 1; text-align: center; padding: 8px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; color: #475569; background: #f1f5f9; }
+        .tab.active { background: #0f172a; color: #fff; }
+        .field { margin-bottom: 14px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+        input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+        button { width: 100%; padding: 11px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .btn-secondary { background: #f1f5f9; color: #334155; }
+        .error { background: #fef2f2; color: #b91c1c; padding: 10px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
+        .qr-box { text-align: center; padding: 16px; background: #f8fafc; border-radius: 8px; margin-bottom: 12px; }
+        code { font-size: 12px; word-break: break-all; color: #0f172a; }
+        .password-wrap { position: relative; }
+        .password-wrap input { padding-right: 40px; }
+        .toggle-password {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: auto;
+            padding: 4px;
+            background: transparent;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+        .toggle-password:hover { color: #0f172a; background: #f1f5f9; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2 style="margin-top:0">Đăng nhập</h2>
+
+    <div th:if="${flow.failureReason != null}" class="error" th:text="${flow.failureReason}">Lỗi</div>
+
+    <!-- MFA Step -->
+    <div th:if="${flow.state.name() == 'MFA_REQUIRED'}">
+        <p style="font-size:14px;color:#475569">Nhập mã xác thực (<span th:text="${activeFactor}">MFA</span>):</p>
+        <p th:if="${activeFactor.name() == 'MFA_EMAIL_OTP'}" style="font-size:12.5px;color:#2563eb;margin-top:-6px">
+            Mã OTP 6 chữ số đã được gửi qua Email (kiểm tra log server trong môi trường demo).
+        </p>
+        <p th:if="${activeFactor.name() == 'MFA_SMS_OTP'}" style="font-size:12.5px;color:#2563eb;margin-top:-6px">
+            Mã OTP 6 chữ số đã được gửi qua SMS (kiểm tra log server trong môi trường demo).
+        </p>
+        <div th:if="${mfaMethods != null and #lists.size(mfaMethods) > 1}" class="tabs" style="margin-bottom:14px">
+            <a class="tab"
+               th:each="method : ${mfaMethods}"
+               th:classappend="${activeFactor == method} ? ' active'"
+               th:href="@{/login(factor=${method.name()})}"
+               th:text="${method.name()}">MFA</a>
+        </div>
+        <form th:action="@{/login}" method="post">
+            <input type="hidden" name="factorType" th:value="${activeFactor}"/>
+            <input type="hidden" name="methodType" th:value="${activeFactor}"/>
+            <div class="field">
+                <label>Mã xác thực</label>
+                <input type="text" name="code" placeholder="123456" required autofocus/>
+            </div>
+            <button type="submit">Xác nhận</button>
+        </form>
+        <form th:action="@{/login/cancel}" method="post" style="margin-top:10px">
+            <button type="submit" class="btn-secondary">Quay lại</button>
+        </form>
+    </div>
+
+    <!-- Primary Factor Tabs -->
+    <div th:if="${flow.state.name() != 'MFA_REQUIRED'}">
+        <div class="tabs">
+            <a class="tab" th:classappend="${activeFactor.name() == 'PASSWORD'} ? ' active'" th:href="@{/login(factor='PASSWORD')}">Password</a>
+            <a class="tab" th:classappend="${activeFactor.name() == 'PASSKEY'} ? ' active'" th:href="@{/login(factor='PASSKEY')}">Passkey</a>
+            <a class="tab" th:classappend="${activeFactor.name() == 'QR'} ? ' active'" th:href="@{/login(factor='QR')}">QR Code</a>
+        </div>
+
+        <!-- Password Form -->
+        <form th:if="${activeFactor.name() == 'PASSWORD'}" th:action="@{/login}" method="post">
+            <input type="hidden" name="factorType" value="PASSWORD"/>
+            <div class="field">
+                <label>Tên đăng nhập hoặc Email</label>
+                <input type="text" name="identifier" required autofocus/>
+            </div>
+            <div class="field">
+                <label>Mật khẩu</label>
+                <div class="password-wrap">
+                    <input type="password" id="passwordInput" name="password" required/>
+                    <button type="button" class="toggle-password" onclick="togglePassword()" aria-label="Hiện/ẩn mật khẩu" title="Hiện/ẩn mật khẩu">
+                        <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg id="eyeOffIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                            <line x1="2" x2="22" y1="2" y2="22"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div th:if="${captcha != null}" class="field">
+                <label>Captcha</label>
+                <input type="hidden" name="captchaChallengeId" th:value="${captcha.challengeId}"/>
+                <img th:src="${captcha.payload['imageDataUri']}" alt="Captcha" style="display:block;margin-bottom:6px"/>
+                <input type="text" name="captchaAnswer" placeholder="Nhập kết quả" required/>
+            </div>
+            <button type="submit">Đăng nhập</button>
+        </form>
+
+        <!-- Passkey Form -->
+        <div th:if="${activeFactor.name() == 'PASSKEY'}">
+            <form id="passkeyForm" th:action="@{/login}" method="post">
+                <input type="hidden" name="factorType" value="PASSKEY"/>
+                <input type="hidden" name="challengeId" th:value="${challenge != null ? challenge.challengeId : ''}"/>
+                <input type="hidden" name="assertionJson" id="assertionJson"/>
+                <button type="button" onclick="startPasskey()">Đăng nhập bằng Passkey</button>
+            </form>
+        </div>
+
+        <!-- QR Code Form -->
+        <div th:if="${activeFactor.name() == 'QR'}">
+            <div class="qr-box">
+                <img id="qrImage"
+                     th:if="${challenge != null and challenge.data['qrImageDataUri'] != null}"
+                     th:src="${challenge.data['qrImageDataUri']}"
+                     alt="QR Code đăng nhập"
+                     width="200" height="200"
+                     style="display:block;margin:0 auto 10px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;transition:opacity .2s"/>
+                <p id="qrPayloadBox" style="margin:8px 0 0;font-size:12px;color:#334155;word-break:break-all">
+                    URI: <a id="qrPayloadLink"
+                            th:if="${challenge != null and challenge.data['qrPayload'] != null}"
+                            th:href="${challenge.data['qrPayload']}"
+                            th:text="${challenge.data['qrPayload']}"
+                            target="_blank"
+                            style="color:#2563eb;text-decoration:underline"></a>
+                </p>
+                <p id="qrExpiryText" style="margin:6px 0 0;font-size:12px;color:#64748b">Đang tính thời gian hết hạn...</p>
+                <p id="qrStatusText" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#2563eb">Đang chờ quét (PENDING)...</p>
+                <button type="button" id="qrReloadBtn" class="btn-secondary" onclick="reloadQr()" style="margin-top:12px">Tải lại mã QR</button>
+            </div>
+            <form id="qrForm" th:action="@{/login}" method="post">
+                <input type="hidden" name="factorType" value="QR"/>
+                <input type="hidden" name="exchangeToken" id="qrExchangeToken"/>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const activeFactor = /*[[${activeFactor.name()}]]*/ 'PASSWORD';
+    const challengeData = /*[[${challenge != null ? challenge.data : null}]]*/ null;
+
+    function togglePassword() {
+        const input = document.getElementById('passwordInput');
+        const eye = document.getElementById('eyeIcon');
+        const eyeOff = document.getElementById('eyeOffIcon');
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        if (eye) eye.style.display = show ? 'none' : 'block';
+        if (eyeOff) eyeOff.style.display = show ? 'block' : 'none';
+    }
+
+    let qrEventSource = null;
+    let qrCountdownTimer = null;
+
+    function formatRemaining(seconds) {
+        const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const secs = String(seconds % 60).padStart(2, '0');
+        return mins + ':' + secs;
+    }
+
+    function stopQrTimers() {
+        if (qrEventSource) {
+            qrEventSource.close();
+            qrEventSource = null;
+        }
+        if (qrCountdownTimer) {
+            clearInterval(qrCountdownTimer);
+            qrCountdownTimer = null;
+        }
+    }
+
+    function initQrSession(data) {
+        stopQrTimers();
+        const imgEl = document.getElementById('qrImage');
+        const payloadLinkEl = document.getElementById('qrPayloadLink');
+        const statusEl = document.getElementById('qrStatusText');
+        const expiryEl = document.getElementById('qrExpiryText');
+
+        if (imgEl && data.qrImageDataUri) {
+            imgEl.src = data.qrImageDataUri;
+            imgEl.style.opacity = '1';
+        }
+        if (payloadLinkEl && data.qrPayload) {
+            payloadLinkEl.href = data.qrPayload;
+            payloadLinkEl.innerText = data.qrPayload;
+        }
+        if (statusEl) {
+            statusEl.innerText = 'Đang chờ quét (PENDING)...';
+            statusEl.style.color = '#2563eb';
+        }
+
+        const expiresAtMs = data.expiresAt ? Date.parse(data.expiresAt) : NaN;
+        if (!Number.isNaN(expiresAtMs) && expiryEl) {
+            const tick = () => {
+                const remainingSec = Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000));
+                if (remainingSec <= 0) {
+                    expiryEl.innerText = 'Mã QR đã hết hạn';
+                    expiryEl.style.color = '#b91c1c';
+                    if (statusEl) {
+                        statusEl.innerText = 'Trạng thái: EXPIRED';
+                        statusEl.style.color = '#b91c1c';
+                    }
+                    if (imgEl) {
+                        imgEl.style.opacity = '0.4';
+                    }
+                    stopQrTimers();
+                    return;
+                }
+                expiryEl.innerText = 'Hết hạn sau: ' + formatRemaining(remainingSec);
+                expiryEl.style.color = remainingSec <= 20 ? '#d97706' : '#64748b';
+            };
+            tick();
+            qrCountdownTimer = setInterval(tick, 1000);
+        }
+
+        qrEventSource = new EventSource('/login/events?qrId=' + encodeURIComponent(data.qrId));
+        qrEventSource.addEventListener('qr-status', (event) => {
+            const payload = JSON.parse(event.data);
+            if (statusEl) {
+                statusEl.innerText = 'Trạng thái: ' + payload.state;
+            }
+            if (payload.state === 'CONFIRMED' && payload.exchangeToken) {
+                stopQrTimers();
+                document.getElementById('qrExchangeToken').value = payload.exchangeToken;
+                document.getElementById('qrForm').submit();
+            } else if (payload.state === 'EXPIRED' || payload.state === 'REJECTED') {
+                if (statusEl) {
+                    statusEl.style.color = '#b91c1c';
+                }
+                if (payload.state === 'EXPIRED' && imgEl) {
+                    imgEl.style.opacity = '0.4';
+                }
+                stopQrTimers();
+            }
+        });
+    }
+
+    async function reloadQr() {
+        const btn = document.getElementById('qrReloadBtn');
+        const statusEl = document.getElementById('qrStatusText');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = 'Đang tải lại...';
+        }
+        try {
+            const resp = await fetch('/login/qr', { cache: 'no-store' });
+            if (!resp.ok) {
+                throw new Error('HTTP ' + resp.status);
+            }
+            const data = await resp.json();
+            initQrSession(data);
+        } catch (err) {
+            if (statusEl) {
+                statusEl.innerText = 'Không thể tải lại mã QR, vui lòng thử lại.';
+                statusEl.style.color = '#b91c1c';
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = 'Tải lại mã QR';
+            }
+        }
+    }
+
+    if (activeFactor === 'QR' && challengeData && challengeData.qrId) {
+        initQrSession(challengeData);
+    }
+
+    async function startPasskey() {
+        if (!window.isSecureContext) {
+            alert('Passkey yêu cầu HTTPS hoặc http://localhost (origin hiện tại: ' + window.location.origin + ')');
+            return;
+        }
+        if (!navigator.credentials || !window.PublicKeyCredential) {
+            alert('Trình duyệt không hỗ trợ WebAuthn/Passkey');
+            return;
+        }
+        if (!challengeData || !challengeData.challenge) {
+            alert('Chưa có Passkey challenge từ server, hãy tải lại trang.');
+            return;
+        }
+        const b64ToBuf = (b64) => Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+        const bufToB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        try {
+            const cred = await navigator.credentials.get({
+                publicKey: {
+                    challenge: b64ToBuf(challengeData.challenge),
+                    rpId: challengeData.rpId,
+                    timeout: challengeData.timeout,
+                    userVerification: challengeData.userVerification
+                }
+            });
+            document.getElementById('assertionJson').value = JSON.stringify({
+                id: cred.id,
+                rawId: bufToB64(cred.rawId),
+                type: cred.type,
+                response: {
+                    clientDataJSON: bufToB64(cred.response.clientDataJSON),
+                    authenticatorData: bufToB64(cred.response.authenticatorData),
+                    signature: bufToB64(cred.response.signature),
+                    userHandle: cred.response.userHandle ? bufToB64(cred.response.userHandle) : null
+                }
+            });
+            document.getElementById('passkeyForm').submit();
+        } catch (err) {
+            alert('Đăng nhập Passkey thất bại: ' + (err.message || err.name));
+        }
+    }
+</script>
+</body>
+</html>

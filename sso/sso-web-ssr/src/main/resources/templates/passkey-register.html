@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Quản lý Passkey - SSO</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-muted: #f8fafc;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --danger: #dc2626;
+            --danger-soft: #fef2f2;
+            --success: #15803d;
+            --success-soft: #f0fdf4;
+            --warning: #b45309;
+            --warning-soft: #fffbeb;
+            --radius: 16px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top right, #e0e7ff 0%, var(--bg) 45%, #e2e8f0 100%);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+            padding: 28px 16px 48px;
+        }
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .back-link:hover {
+            background: var(--surface);
+            border-color: #cbd5e1;
+        }
+        .user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px 6px 8px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .user-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            background: var(--text);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+            padding: 28px;
+            margin-bottom: 20px;
+        }
+        .hero {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        .hero-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .hero h1 {
+            margin: 0 0 6px;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+        .hero p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-muted);
+        }
+        .alert {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 500;
+            margin-bottom: 18px;
+        }
+        .alert.visible { display: flex !important; }
+        .alert-success {
+            background: var(--success-soft);
+            color: var(--success);
+            border: 1px solid #bbf7d0;
+        }
+        .alert-error {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border: 1px solid #fecaca;
+        }
+        .alert-warning {
+            background: var(--warning-soft);
+            color: var(--warning);
+            border: 1px solid #fde68a;
+        }
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+        .input-text {
+            flex: 1;
+            min-width: 0;
+            padding: 11px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            color: var(--text);
+            background: var(--surface);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .input-text:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 20px;
+            border: none;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s, transform 0.05s;
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-primary:active { transform: translateY(1px); }
+        .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .chip {
+            border: 1px solid var(--border);
+            background: var(--surface-muted);
+            color: var(--text-muted);
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 5px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .chip:hover {
+            border-color: #93c5fd;
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .count-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 36px 20px;
+            background: var(--surface-muted);
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            color: var(--text-muted);
+        }
+        .empty-state svg {
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+        .empty-state p {
+            margin: 4px 0 0;
+            font-size: 13.5px;
+        }
+        .passkey-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .passkey-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface-muted);
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .passkey-item:hover {
+            border-color: #cbd5e1;
+            background: var(--surface);
+        }
+        .passkey-main {
+            display: flex;
+            gap: 14px;
+            min-width: 0;
+            flex: 1;
+        }
+        .passkey-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #e2e8f0;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .passkey-info {
+            min-width: 0;
+            flex: 1;
+        }
+        .passkey-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .passkey-label {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .pill-sync {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .pill-transport {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .passkey-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 16px;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: #e2e8f0;
+            color: #334155;
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-size: 11.5px;
+        }
+        .btn-delete {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 12px;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            background: #fff;
+            color: var(--danger);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .btn-delete:hover {
+            background: var(--danger-soft);
+            border-color: #fca5a5;
+        }
+        @media (max-width: 560px) {
+            .card { padding: 20px; }
+            .input-row { flex-direction: column; }
+            .passkey-item { flex-direction: column; }
+            .delete-form { align-self: flex-end; }
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="passkeyApp"
+     th:attr="data-csrf-header=${csrfHeaderName},data-csrf-token=${csrfTokenValue},data-context-path=@{/}">
+    <div class="topbar">
+        <a class="back-link" th:href="@{/}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+            Quay lại trang chủ
+        </a>
+        <div class="user-pill">
+            <span class="user-avatar" th:text="${#strings.isEmpty(username) ? 'U' : #strings.substring(username, 0, 1)}">U</span>
+            <span th:text="${email != null ? email : username}">user</span>
+        </div>
+    </div>
+
+    <!-- Registration Card -->
+    <div class="card">
+        <div class="hero">
+            <div class="hero-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/>
+                    <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>
+                </svg>
+            </div>
+            <div>
+                <h1>Đăng ký Passkey mới</h1>
+            </div>
+        </div>
+
+        <div id="contextWarning" class="alert alert-warning" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <span>Passkey yêu cầu kết nối HTTPS hoặc <code class="mono">localhost</code> để hoạt động.</span>
+        </div>
+
+        <div id="success" class="alert alert-success" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+            <span>Thao tác Passkey thành công!</span>
+        </div>
+
+        <div id="error" class="alert alert-error" role="alert"></div>
+
+        <form id="registerForm" onsubmit="return false;">
+            <label for="label" class="form-label">Tên gợi nhớ cho thiết bị / Passkey</label>
+            <div class="input-row">
+                <input type="text" id="label" name="label" class="input-text" placeholder="Ví dụ: MacBook Touch ID, iPhone..." maxlength="64" required autofocus/>
+                <button id="register" class="btn-primary" type="submit">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span id="registerBtnText">Đăng ký Passkey</span>
+                </button>
+            </div>
+            <div class="chips" aria-label="Gợi ý tên Passkey">
+                <button type="button" class="chip" onclick="pickLabel('MacBook Touch ID')">MacBook Touch ID</button>
+                <button type="button" class="chip" onclick="pickLabel('iPhone Face ID')">iPhone Face ID</button>
+                <button type="button" class="chip" onclick="pickLabel('Windows Hello')">Windows Hello</button>
+                <button type="button" class="chip" onclick="pickLabel('Security Key')">Security Key</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Registered Passkeys Card -->
+    <div class="card">
+        <div class="section-header">
+            <h2 class="section-title">
+                Passkey đã đăng ký
+                <span class="count-badge" th:text="${#lists.size(passkeys)}">0</span>
+            </h2>
+        </div>
+
+        <div th:if="${#lists.isEmpty(passkeys)}" class="empty-state">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <strong style="display:block;font-size:15px;color:var(--text)">Chưa có Passkey nào</strong>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(passkeys)}" class="passkey-list">
+            <div class="passkey-item" th:each="pk : ${passkeys}">
+                <div class="passkey-main">
+                    <div class="passkey-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/>
+                            <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div class="passkey-info">
+                        <span class="passkey-label" th:text="${pk.label}">Passkey</span>
+                    </div>
+                </div>
+                <form class="delete-form" method="post" th:action="@{/webauthn/register/{id}(id=${pk.credentialId})}">
+                    <input type="hidden" name="method" value="delete"/>
+                    <input type="hidden" th:name="${csrfParameterName}" th:value="${csrfTokenValue}"/>
+                    <button type="submit" class="btn-delete" onclick="return confirm('Bạn có chắc chắn muốn xóa Passkey này?');">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        Xóa
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const appEl = document.getElementById('passkeyApp');
+    const csrfHeaderName = appEl.dataset.csrfHeader || 'X-CSRF-TOKEN';
+    const csrfTokenValue = appEl.dataset.csrfToken || '';
+    const contextPath = appEl.dataset.contextPath || '/';
+    const basePath = contextPath === '/' ? '' : contextPath.replace(/\/$/, '');
+
+    function pickLabel(name) {
+        const input = document.getElementById('label');
+        input.value = name;
+        input.focus();
+    }
+
+    function b64ToBuf(b64) {
+        const padded = b64.replace(/-/g, '+').replace(/_/g, '/');
+        const binary = atob(padded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+    }
+
+    function bufToB64(buf) {
+        const bytes = new Uint8Array(buf);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function showSuccess(msg) {
+        const errorBox = document.getElementById('error');
+        const successBox = document.getElementById('success');
+        errorBox.classList.remove('visible');
+        successBox.querySelector('span').textContent = msg;
+        successBox.classList.add('visible');
+    }
+
+    function showError(msg) {
+        const errorBox = document.getElementById('error');
+        const successBox = document.getElementById('success');
+        successBox.classList.remove('visible');
+        errorBox.textContent = msg;
+        errorBox.classList.add('visible');
+    }
+
+    function hideAlerts() {
+        document.getElementById('error').classList.remove('visible');
+        document.getElementById('success').classList.remove('visible');
+    }
+
+    async function registerPasskey() {
+        hideAlerts();
+        const labelInput = document.getElementById('label');
+        const labelVal = labelInput.value.trim();
+        if (!labelVal) {
+            showError('Vui lòng nhập tên gợi nhớ cho Passkey trước khi đăng ký.');
+            labelInput.focus();
+            return;
+        }
+        if (!window.isSecureContext) {
+            showError('Passkey yêu cầu HTTPS hoặc http://localhost (origin hiện tại: ' + window.location.origin + ').');
+            return;
+        }
+        if (!navigator.credentials || !window.PublicKeyCredential) {
+            showError('Trình duyệt hiện tại không hỗ trợ WebAuthn / Passkey.');
+            return;
+        }
+
+        const registerBtn = document.getElementById('register');
+        const registerBtnText = document.getElementById('registerBtnText');
+        registerBtn.disabled = true;
+        registerBtnText.textContent = 'Đang chờ xác thực thiết bị...';
+
+        try {
+            const headers = {
+                'Content-Type': 'application/json',
+                [csrfHeaderName]: csrfTokenValue
+            };
+
+            const optResp = await fetch(basePath + '/webauthn/register/options', {
+                method: 'POST',
+                headers
+            });
+            if (!optResp.ok) {
+                throw new Error('Không lấy được cấu hình đăng ký từ server (HTTP ' + optResp.status + ')');
+            }
+            const options = await optResp.json();
+
+            const publicKey = {
+                ...options,
+                challenge: b64ToBuf(options.challenge),
+                user: {
+                    ...options.user,
+                    id: b64ToBuf(options.user.id)
+                },
+                excludeCredentials: Array.isArray(options.excludeCredentials)
+                    ? options.excludeCredentials.map(c => ({ ...c, id: b64ToBuf(c.id) }))
+                    : []
+            };
+
+            const cred = await navigator.credentials.create({ publicKey });
+            if (!cred) {
+                throw new Error('Không nhận được thông tin xác thực từ thiết bị.');
+            }
+
+            const payload = {
+                publicKey: {
+                    credential: {
+                        id: cred.id,
+                        rawId: bufToB64(cred.rawId),
+                        type: cred.type,
+                        authenticatorAttachment: cred.authenticatorAttachment || undefined,
+                        clientExtensionResults: typeof cred.getClientExtensionResults === 'function'
+                            ? cred.getClientExtensionResults()
+                            : {},
+                        response: {
+                            attestationObject: bufToB64(cred.response.attestationObject),
+                            clientDataJSON: bufToB64(cred.response.clientDataJSON),
+                            transports: typeof cred.response.getTransports === 'function'
+                                ? cred.response.getTransports()
+                                : []
+                        }
+                    },
+                    label: labelVal
+                }
+            };
+
+            const regResp = await fetch(basePath + '/webauthn/register', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(payload)
+            });
+            if (!regResp.ok) {
+                const errText = await regResp.text().catch(() => '');
+                throw new Error('Đăng ký Passkey thất bại (HTTP ' + regResp.status + ')' + (errText ? ': ' + errText : ''));
+            }
+
+            window.location.href = basePath + '/webauthn/register?success';
+        } catch (err) {
+            console.error(err);
+            showError(err.message || 'Đăng ký Passkey thất bại.');
+            registerBtn.disabled = false;
+            registerBtnText.textContent = 'Đăng ký Passkey';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!window.isSecureContext) {
+            document.getElementById('contextWarning').classList.add('visible');
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('success')) {
+            showSuccess('Đăng ký Passkey thành công!');
+        } else if (params.has('deleted')) {
+            showSuccess('Đã xóa Passkey thành công!');
+        }
+
+        document.getElementById('register').addEventListener('click', (e) => {
+            e.preventDefault();
+            registerPasskey();
+        });
+
+        Array.from(document.getElementsByClassName('delete-form')).forEach((form) => {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                hideAlerts();
+                const btn = form.querySelector('button[type="submit"]');
+                if (btn) btn.disabled = true;
+                try {
+                    const resp = await fetch(form.action, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            [csrfHeaderName]: csrfTokenValue
+                        }
+                    });
+                    if (!resp.ok) {
+                        const errText = await resp.text().catch(() => '');
+                        throw new Error('Xóa Passkey thất bại (HTTP ' + resp.status + ')' + (errText ? ': ' + errText : ''));
+                    }
+                    window.location.href = basePath + '/webauthn/register?deleted';
+                } catch (err) {
+                    console.error(err);
+                    showError(err.message || 'Không thể xóa Passkey.');
+                    if (btn) btn.disabled = false;
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>

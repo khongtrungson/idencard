@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Welcome - SSO</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-muted: #f8fafc;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --radius: 16px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top right, #e0e7ff 0%, var(--bg) 45%, #e2e8f0 100%);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px 16px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+            padding: 32px;
+            width: 100%;
+            max-width: 560px;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+        .header h2 {
+            margin: 0 0 4px;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+        .header p {
+            margin: 0;
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+        .meta {
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 22px;
+            font-size: 13.5px;
+            color: #334155;
+            display: grid;
+            gap: 8px;
+        }
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .meta-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .meta-value {
+            font-weight: 600;
+            color: var(--text);
+            word-break: break-all;
+            text-align: right;
+        }
+        .badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-left: 6px;
+        }
+        .section {
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            margin-top: 4px;
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .count-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .manage-link {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary);
+            text-decoration: none;
+        }
+        .manage-link:hover { text-decoration: underline; }
+        .passkey-empty {
+            text-align: center;
+            padding: 20px 16px;
+            background: var(--surface-muted);
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            color: var(--text-muted);
+            font-size: 13.5px;
+            margin-bottom: 14px;
+        }
+        .passkey-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .passkey-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .passkey-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .passkey-body {
+            min-width: 0;
+            flex: 1;
+        }
+        .passkey-name-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 3px;
+        }
+        .passkey-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+        .pill-sync { background: #dcfce7; color: #166534; }
+        .pill-tr { background: #e0f2fe; color: #0369a1; }
+        .passkey-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .btn-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.15s;
+        }
+        .btn-link:hover { background: var(--primary-hover); }
+        .btn-dark {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 14px;
+            transition: background 0.15s;
+        }
+        .btn-dark:hover { background: var(--surface-muted); }
+        .alert-success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13.5px;
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+        .pill-on { background: #dcfce7; color: #166534; }
+        .pill-off { background: #f1f5f9; color: #475569; }
+        .mfa-summary {
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            font-size: 13.5px;
+            display: grid;
+            gap: 6px;
+        }
+        .btn-outline {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .btn-outline:hover { background: var(--surface-muted); border-color: #94a3b8; }
+        .mfa-panel {
+            margin-top: 14px;
+            padding: 16px;
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .switch-label { font-size: 14px; font-weight: 600; color: var(--text); }
+        .switch-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: #cbd5e1;
+            border-radius: 999px;
+            transition: 0.2s;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+        .switch input:checked + .slider { background: var(--primary); }
+        .switch input:checked + .slider:before { transform: translateX(20px); }
+        .otp-options {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .otp-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .otp-option:hover { border-color: #93c5fd; }
+        .otp-option input { margin-top: 3px; }
+        .otp-option-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+        .otp-option-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-primary {
+            flex: 1;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-cancel {
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .totp-secret-box {
+            margin-top: 6px;
+            padding: 8px 10px;
+            background: #fff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12.5px;
+            color: var(--text);
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <div class="avatar" th:text="${#strings.isEmpty(username) ? 'U' : #strings.substring(username, 0, 1)}">U</div>
+        <div>
+            <h2>Welcome, <span th:text="${username}">User</span>!</h2>
+            <p th:if="${email != null}" th:text="${email}">email</p>
+        </div>
+    </div>
+
+    <div th:if="${param.mfaUpdated != null}" class="alert-success">
+        Đã lưu cấu hình MFA.
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <h3 class="section-title">
+                MFA
+                <span class="pill" th:classappend="${mfaEnabled} ? ' pill-on' : ' pill-off'"
+                      th:text="${mfaEnabled} ? 'Đang bật' : 'Đang tắt'">Đang tắt</span>
+            </h3>
+            <span style="font-size:13px;font-weight:600;color:var(--text-muted)" th:text="${preferredMfaLabel}">Email OTP</span>
+        </div>
+
+        <button type="button" id="toggleMfaConfigBtn" class="btn-outline" onclick="toggleMfaConfig()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                <circle cx="12" cy="12" r="3"/>
+            </svg>
+            Tùy chỉnh cấu hình MFA &amp; OTP
+        </button>
+
+        <div id="mfaConfigPanel" class="mfa-panel" style="display:none">
+            <form th:action="@{/mfa/settings}" method="post">
+                <div class="switch-row">
+                    <div class="switch-label">Bật MFA</div>
+                    <label class="switch">
+                        <input type="checkbox" name="mfaEnabled" value="true" th:checked="${mfaEnabled}"/>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px">
+                    Phương thức OTP
+                </div>
+                <div class="otp-options">
+                    <label class="otp-option">
+                        <input type="radio" name="otpMethod" value="MFA_EMAIL_OTP"
+                               th:checked="${preferredMfaMethod == 'MFA_EMAIL_OTP'}"/>
+                        <div class="otp-option-title">Email OTP</div>
+                    </label>
+                    <label class="otp-option">
+                        <input type="radio" name="otpMethod" value="MFA_SMS_OTP"
+                               th:checked="${preferredMfaMethod == 'MFA_SMS_OTP'}"/>
+                        <div class="otp-option-title">SMS OTP</div>
+                    </label>
+                    <label class="otp-option">
+                        <input type="radio" name="otpMethod" value="MFA_TOTP"
+                               th:checked="${preferredMfaMethod == 'MFA_TOTP'}"/>
+                        <div class="otp-option-title">Ứng dụng xác thực (TOTP)</div>
+                    </label>
+                </div>
+
+                <div th:if="${mfaEnabled and preferredMfaMethod == 'MFA_TOTP' and totpSecret != null}" style="margin-bottom:12px">
+                    <div class="meta-label" style="font-size:12px">TOTP Secret:</div>
+                    <div class="totp-secret-box" th:text="${totpSecret}">SECRET</div>
+                </div>
+
+                <div class="panel-actions">
+                    <button type="submit" class="btn-primary">Lưu</button>
+                    <button type="button" class="btn-cancel" onclick="toggleMfaConfig(false)">Đóng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <h3 class="section-title">
+                Passkey
+                <span class="count-badge" th:text="${#lists.size(passkeyViews)}">0</span>
+            </h3>
+            <a class="manage-link" th:href="@{/webauthn/register}" th:if="${!#lists.isEmpty(passkeyViews)}">Quản lý →</a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(passkeyViews)}" class="passkey-empty">
+            Chưa có Passkey nào.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(passkeyViews)}" class="passkey-list">
+            <div class="passkey-card" th:each="pk : ${passkeyViews}">
+                <div class="passkey-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/>
+                        <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div class="passkey-body">
+                    <span class="passkey-name" th:text="${pk.label}">Passkey</span>
+                </div>
+            </div>
+        </div>
+
+        <a class="btn-link" th:href="@{/webauthn/register}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Quản lý Passkey
+        </a>
+    </div>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="btn-dark">Đăng xuất</button>
+    </form>
+</div>
+<script>
+    function toggleMfaConfig(forceState) {
+        const panel = document.getElementById('mfaConfigPanel');
+        if (!panel) return;
+        const isHidden = panel.style.display === 'none';
+        const show = typeof forceState === 'boolean' ? forceState : isHidden;
+        panel.style.display = show ? 'block' : 'none';
+    }
+</script>
+</body>
+</html>
